@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta id="theme-color-meta" name="theme-color" content="#070B14">
+    
+    <title>Trendflow</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script type="text/javascript" src="https://s3.tradingview.com/tv.js"></script>
+    
+    <style>
+        :root[data-theme="classic"] {
+            --bg-main: #070B14;
+            --bg-main-rgb: 7, 11, 20;
+            --bg-card: rgba(17, 25, 40, 0.88);
+            --bg-inner: rgba(10, 15, 26, 0.9);
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --border-color: rgba(148, 163, 184, 0.16);
+        }
+        :root[data-theme="dark"] {
+            --bg-main: #030303;
+            --bg-main-rgb: 3, 3, 3;
+            --bg-card: rgba(16, 16, 18, 0.92);
+            --bg-inner: rgba(24, 24, 27, 0.92);
+            --text-main: #ffffff;
+            --text-muted: #9ca3af;
+            --border-color: rgba(255, 255, 255, 0.12);
+        }
+        :root[data-theme="light"] {
+            --bg-main: #eef2f7;
+            --bg-main-rgb: 238, 242, 247;
+            --bg-card: rgba(255, 255, 255, 0.92);
+            --bg-inner: rgba(248, 250, 252, 0.95);
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --border-color: rgba(15, 23, 42, 0.1);
+        }
+    </style>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        bgMain: 'var(--bg-main)',
+                        cardBg: 'var(--bg-card)',
+                        innerBox: 'var(--bg-inner)',
+                        textMain: 'var(--text-main)',
+                        textMuted: 'var(--text-muted)',
+                        borderColor: 'var(--border-color)',
+                        brandGreen: '#00E676',
+                        brandRed: '#FF3D00',
+                        brandYellow: '#FACC15',
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Lao:wght@400;500;600;700;800;900&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700;800;900&display=swap');
+        
+        html, body { 
+            font-family: 'Inter', 'Noto Sans Lao', 'Sarabun', sans-serif; 
+            background-color: var(--bg-main) !important; 
+            color: var(--text-main); 
+            transition: background-color 0.35s ease, color 0.35s ease; 
+            min-height: 100vh;
+            height: 100%;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-image:
+                radial-gradient(circle at 12% 10%, rgba(59, 130, 246, 0.12), transparent 36%),
+                radial-gradient(circle at 88% 15%, rgba(6, 182, 212, 0.10), transparent 34%);
+        }
+        
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.45); border-radius: 999px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(59, 130, 246, 0.7); }
+        
+        .modal-animate { animation: popIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        @keyframes popIn {
+            0% { transform: scale(0.92) translateY(8px); opacity: 0; }
+            100% { transform: scale(1) translateY(0); opacity: 1; }
+        }
+
+        @keyframes pulseGreen {
+            0%, 100% {
+                box-shadow: 0 0 0 0 rgba(0, 230, 118, 0.35), 0 14px 32px rgba(0, 230, 118, 0.18);
+            }
+            50% {
+                box-shadow: 0 0 0 5px rgba(0, 230, 118, 0.08), 0 18px 40px rgba(0, 230, 118, 0.28);
+            }
+        }
+
+        @keyframes pulseRed {
+            0%, 100% {
+                box-shadow: 0 0 0 0 rgba(255, 61, 0, 0.35), 0 14px 32px rgba(255, 61, 0, 0.18);
+            }
+            50% {
+                box-shadow: 0 0 0 5px rgba(255, 61, 0, 0.08), 0 18px 40px rgba(255, 61, 0, 0.28);
+            }
+        }
+
+        @keyframes liveDot {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.35; transform: scale(0.75); }
+        }
+
+        .signal-active-buy {
+            border-color: rgba(0, 230, 118, 0.65) !important;
+            background-image: linear-gradient(160deg, rgba(0, 230, 118, 0.12), var(--bg-card) 45%);
+            animation: pulseGreen 2.2s infinite ease-in-out;
+        }
+
+        .signal-active-sell {
+            border-color: rgba(255, 61, 0, 0.68) !important;
+            background-image: linear-gradient(160deg, rgba(255, 61, 0, 0.13), var(--bg-card) 45%);
+            animation: pulseRed 2.2s infinite ease-in-out;
+        }
+
+        .live-dot {
+            display: inline-block;
+            width: 7px;
+            height: 7px;
+            border-radius: 9999px;
+            margin-right: 6px;
+            animation: liveDot 1.2s infinite ease-in-out;
+        }
+
+        .glass-panel {
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+        }
+
+        /* Login Screen Matching Reference Image */
+        .login-backdrop {
+            background:
+                radial-gradient(circle at 18% 22%, rgba(37, 99, 235, 0.42), transparent 42%),
+                radial-gradient(circle at 82% 28%, rgba(14, 165, 233, 0.32), transparent 45%),
+                radial-gradient(circle at 50% 85%, rgba(29, 78, 216, 0.35), transparent 50%),
+                linear-gradient(145deg, #040914 0%, #09172d 50%, #050c1a 100%);
+        }
+
+        .login-chart-bg {
+            background-image:
+                linear-gradient(to right, rgba(96, 165, 250, 0.08) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(96, 165, 250, 0.08) 1px, transparent 1px);
+            background-size: 44px 44px;
+            mask-image: radial-gradient(circle at center, rgba(0,0,0,0.85) 35%, rgba(0,0,0,0.15) 100%);
+            -webkit-mask-image: radial-gradient(circle at center, rgba(0,0,0,0.85) 35%, rgba(0,0,0,0.15) 100%);
+        }
+
+        .login-glass-card {
+            background: linear-gradient(155deg, rgba(235, 245, 255, 0.82) 0%, rgba(186, 214, 245, 0.56) 48%, rgba(147, 197, 253, 0.46) 100%);
+            backdrop-filter: blur(22px) saturate(145%);
+            -webkit-backdrop-filter: blur(22px) saturate(145%);
+            border: 1.5px solid rgba(255, 255, 255, 0.72);
+            box-shadow:
+                0 25px 70px rgba(2, 12, 34, 0.65),
+                0 0 38px rgba(59, 130, 246, 0.32),
+                inset 0 1px 1px rgba(255, 255, 255, 0.9);
+        }
+
+        .login-input-box {
+            background: linear-gradient(180deg, #ffffff 0%, #eaf2fc 100%);
+            border: 1.5px solid rgba(100, 149, 214, 0.65);
+            box-shadow:
+                inset 0 2px 5px rgba(15, 23, 42, 0.08),
+                0 4px 12px rgba(15, 23, 42, 0.08);
+        }
+
+        .login-input-box:focus-within {
+            border-color: #2563eb;
+            box-shadow:
+                0 0 0 3px rgba(37, 99, 235, 0.22),
+                inset 0 2px 5px rgba(15, 23, 42, 0.06);
+        }
+
+        .login-btn-grad {
+            background: linear-gradient(180deg, #2563eb 0%, #1d4ed8 55%, #1e40af 100%);
+            box-shadow:
+                0 10px 24px rgba(29, 78, 216, 0.5),
+                0 0 22px rgba(59, 130, 246, 0.45),
+                inset 0 1px 1px rgba(255, 255, 255, 0.45);
+        }
+
+        .login-btn-grad:hover {
+            background: linear-gradient(180deg, #3b82f6 0%, #2563eb 55%, #1d4ed8 100%);
+            box-shadow:
+                0 12px 28px rgba(37, 99, 235, 0.65),
+                0 0 28px rgba(96, 165, 250, 0.6),
+                inset 0 1px 1px rgba(255, 255, 255, 0.55);
+        }
+    </style>
+</head>
+<body class="p-4 md:p-6 lg:p-8 flex flex-col relative" data-theme="classic">
+
+    <!-- Login Modal Layer -->
+    <div id="loginModalOverlay" class="fixed inset-0 z-[10000] login-backdrop flex items-center justify-center p-4 overflow-hidden">
+        <!-- Decorative Market Grid & Glow -->
+        <div class="login-chart-bg absolute inset-0 pointer-events-none"></div>
+        <div class="absolute -bottom-24 left-1/2 -translate-x-1/2 w-[520px] h-[180px] bg-blue-500/30 blur-3xl rounded-full pointer-events-none"></div>
+
+        <div class="login-glass-card w-full max-w-[390px] rounded-[28px] p-6 md:p-7 relative flex flex-col modal-animate z-10">
+            <!-- Top App Icon -->
+            <div class="text-center mb-5">
+                <div class="w-[68px] h-[68px] mx-auto mb-3.5 rounded-[18px] bg-gradient-to-b from-[#1e40af] via-[#1d4ed8] to-[#0f172a] border border-white/50 flex items-center justify-center shadow-[0_12px_25px_rgba(15,23,42,0.4),0_0_20px_rgba(59,130,246,0.45)]">
+                    <!-- Upward Chart Bars + Arrow Logo -->
+                    <svg class="w-10 h-10" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <rect x="8" y="28" width="6" height="11" rx="1.5" fill="#93C5FD"/>
+                        <rect x="17" y="22" width="6" height="17" rx="1.5" fill="#60A5FA"/>
+                        <rect x="26" y="16" width="6" height="23" rx="1.5" fill="#38BDF8"/>
+                        <path d="M9 22L21 15L27 18L39 8" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M31 8H39V16" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </div>
+
+                <h2 class="text-[30px] leading-none font-black tracking-tight text-[#0b2559] drop-shadow-[0_1px_0_rgba(255,255,255,0.8)]">
+                    Trend<span class="italic font-black text-[#1d4ed8]">Flow</span>
+                </h2>
+
+                <div class="mt-2.5 flex items-center justify-center gap-2.5">
+                    <span class="h-[1px] w-8 bg-slate-500/45"></span>
+                    <p class="text-[12.5px] font-bold text-slate-700 tracking-tight">ກະລຸນາເຂົ້າສູ່ລະບົບເພື່ອໃຊ້ງານ</p>
+                    <span class="h-[1px] w-8 bg-slate-500/45"></span>
+                </div>
+            </div>
+
+            <form onsubmit="handleLogin(event)" class="flex flex-col gap-3.5">
+                <div>
+                    <label for="loginUsername" class="block text-[11px] font-extrabold text-[#0f2957] uppercase tracking-wider mb-1.5 pl-0.5">
+                        USERNAME
+                    </label>
+                    <div class="login-input-box relative rounded-[12px] transition-all">
+                        <i class="fa-solid fa-user absolute left-3.5 top-1/2 -translate-y-1/2 text-[#0f2957] text-[15px]"></i>
+                        <input
+                            type="text"
+                            id="loginUsername"
+                            required
+                            placeholder="ປ້ອນ Username"
+                            class="w-full bg-transparent text-slate-800 placeholder:text-slate-400 pl-10 pr-4 py-2.5 text-[14px] font-semibold focus:outline-none"
+                        >
+                    </div>
+                </div>
+
+                <div>
+                    <label for="loginPassword" class="block text-[11px] font-extrabold text-[#0f2957] uppercase tracking-wider mb-1.5 pl-0.5">
+                        PASSWORD
+                    </label>
+                    <div class="login-input-box relative rounded-[12px] transition-all">
+                        <i class="fa-solid fa-lock absolute left-3.5 top-1/2 -translate-y-1/2 text-[#0f2957] text-[15px]"></i>
+                        <input
+                            type="password"
+                            id="loginPassword"
+                            required
+                            placeholder="ປ້ອນ Password"
+                            class="w-full bg-transparent text-slate-800 placeholder:text-slate-400 pl-10 pr-4 py-2.5 text-[14px] font-semibold focus:outline-none"
+                        >
+                    </div>
+                </div>
+
+                <p id="loginError" class="text-red-700 bg-red-100/90 border border-red-400/70 rounded-xl py-2 px-3 text-xs font-bold text-center hidden">
+                    <i class="fa-solid fa-circle-exclamation mr-1"></i> Username ຫຼື Password ບໍ່ຖືກຕ້ອງ!
+                </p>
+
+                <button
+                    type="submit"
+                    class="login-btn-grad w-full text-white font-black py-3 rounded-[13px] transition-all text-[15px] tracking-wider mt-2 cursor-pointer flex items-center justify-center gap-2 active:scale-[0.99]"
+                >
+                    <span>LOGIN</span>
+                    <i class="fa-solid fa-arrow-right-to-bracket text-sm"></i>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Top Navigation & Brand Header -->
+    <header class="bg-cardBg glass-panel border border-borderColor rounded-2xl p-4 md:px-6 mb-6 flex flex-col lg:flex-row lg:justify-between lg:items-center gap-4 shrink-0 shadow-lg">
+        <div class="flex items-center gap-3.5">
+            <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-600/20 to-cyan-400/20 border border-blue-400/30 flex items-center justify-center shadow-sm">
+                <i class="fa-solid fa-wave-square bg-gradient-to-tr from-blue-400 to-cyan-300 bg-clip-text text-transparent text-2xl"></i>
+            </div>
+            <div>
+                <h1 class="text-2xl md:text-3xl font-black tracking-tight flex items-center gap-2">
+                    <span class="bg-gradient-to-r from-blue-400 via-cyan-300 to-blue-500 bg-clip-text text-transparent" data-i18n="title">Trendflow</span>
+                </h1>
+                <p class="text-[11px] font-semibold text-textMuted tracking-wide" data-i18n="tagline">Smart Market & Signal Monitor</p>
+            </div>
+        </div>
+        
+        <div class="flex flex-wrap gap-2.5 items-center">
+            <select id="themeSelect" onchange="changeTheme(this.value)" class="bg-innerBox text-textMain border border-borderColor hover:border-blue-500/50 font-bold rounded-xl px-3.5 py-2 text-xs md:text-sm focus:outline-none focus:border-blue-500 cursor-pointer transition">
+                <option value="classic" data-i18n="themeClassic">Classic Theme</option>
+                <option value="dark" data-i18n="themeDark">Dark Theme</option>
+                <option value="light" data-i18n="themeLight">Light Theme</option>
+            </select>
+
+            <select id="langSelect" onchange="changeLanguage(this.value)" class="bg-innerBox text-textMain border border-borderColor hover:border-blue-500/50 font-bold rounded-xl px-3.5 py-2 text-xs md:text-sm focus:outline-none focus:border-blue-500 cursor-pointer transition">
+                <option value="en">English</option>
+                <option value="la">ພາສາລາວ</option>
+                <option value="th">ภาษาไทย</option>
+            </select>
+        </div>
+    </header>
+
+    <!-- Signals Grid -->
+    <div id="signals-container" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-5 pb-10">
+        <!-- Cards -->
+    </div>
+
+    <!-- Detail Modal -->
+    <div id="modalOverlay" class="fixed inset-0 z-[999] hidden items-center justify-center p-4 backdrop-blur-md transition-all" style="background-color: rgba(var(--bg-main-rgb), 0.85);">
+        <div id="modalContainer" class="bg-cardBg glass-panel w-full max-w-4xl rounded-3xl border border-borderColor p-6 md:p-8 relative flex flex-col modal-animate shadow-2xl overflow-y-auto max-h-[95vh] transition-all duration-300">
+            <div id="modal_top_border" class="absolute top-0 left-0 w-full h-1.5 bg-gray-500 transition-colors duration-300"></div>
+
+            <button onclick="closeModal()" class="absolute top-5 right-5 text-textMuted hover:text-red-400 hover:bg-red-500/10 rounded-xl transition-all w-11 h-11 flex items-center justify-center z-10 cursor-pointer">
+                <i class="fa-solid fa-xmark text-2xl"></i>
+            </button>
+            
+            <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 mb-6 border-b border-borderColor pb-6 mt-1 pr-10">
+                <div class="flex items-center gap-4">
+                    <img id="modal_logo" src="" class="w-16 h-16 md:w-20 md:h-20 rounded-2xl bg-white p-2 shadow-lg object-contain ring-1 ring-black/5">
+                    <div>
+                        <h2 class="text-3xl md:text-5xl font-black tracking-tight text-textMain flex items-baseline gap-2">
+                            <span id="modal_name"></span> <span class="text-lg md:text-2xl text-textMuted font-bold">/ USDT</span>
+                        </h2>
+                        <div class="flex items-baseline mt-2 flex-wrap gap-3">
+                            <p class="text-2xl md:text-4xl font-black text-textMain tracking-tight">$ <span id="modal_price">...</span></p>
+                            <span id="modal_main_pct" class="text-4xl md:text-6xl font-black text-textMuted tracking-tighter">50%</span>
+                        </div>
+                    </div>
+                </div>
+                <div id="modal_badge" class="self-start sm:self-center"></div>
+            </div>
+
+            <div class="mb-5">
+                <div class="flex justify-between text-sm md:text-base font-black mb-2.5">
+                    <span id="modal_upText" class="text-textMuted">UP 50%</span>
+                    <span id="modal_downText" class="text-textMuted">DOWN 50%</span>
+                </div>
+                <div class="flex h-3.5 w-full gap-1.5 bg-innerBox border border-borderColor rounded-full overflow-hidden p-0.5 mb-2">
+                    <div id="modal_upBar" class="bg-gray-500 rounded-full transition-all duration-700 ease-in-out" style="width: 50%"></div>
+                    <div id="modal_downBar" class="bg-gray-600 rounded-full transition-all duration-700 ease-in-out" style="width: 50%"></div>
+                </div>
+            </div>
+
+            <div id="modalTvContainer" class="w-full h-[350px] bg-innerBox rounded-2xl overflow-hidden border border-borderColor shadow-inner"></div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // LOGIN AUTHENTICATION SYSTEM
+        // ==========================================
+        function handleLogin(event) {
+            event.preventDefault();
+            const user = document.getElementById('loginUsername').value.trim();
+            const pass = document.getElementById('loginPassword').value.trim();
+            const errEl = document.getElementById('loginError');
+
+            if (user === 'bananajo' && pass === '5656') {
+                document.getElementById('loginModalOverlay').style.display = 'none';
+                errEl.classList.add('hidden');
+            } else {
+                errEl.classList.remove('hidden');
+            }
+        }
+
+        // ==========================================
+        // 0. GLOBAL SEEDED RANDOM FUNCTION
+        // ==========================================
+        function getSeededRandom(seedStr) {
+            let h = 0xdeadbeef;
+            for(let i = 0; i < seedStr.length; i++)
+                h = Math.imul(h ^ seedStr.charCodeAt(i), 2654435761);
+            h ^= h >>> 16;
+            h = Math.imul(h, 2246822507);
+            h ^= h >>> 13;
+            let result = Math.imul(h, 3266489909);
+            result ^= result >>> 16;
+            return (result >>> 0) / 4294967296; 
+        }
+
+        function getCurrentCycleSeed(coin) {
+            let now = new Date();
+            let cycleStart = new Date(now.getFullYear(), now.getMonth(), now.getDate(), now.getHours(), now.getMinutes(), coin.prepStart, 0);
+            if (now.getTime() < cycleStart.getTime()) {
+                cycleStart.setMinutes(cycleStart.getMinutes() - 1);
+            }
+            return `${coin.name}_${cycleStart.getTime()}`;
+        }
+
+        // -----------------------------
+        // 1. Translations
+        // -----------------------------
+        const i18n = {
+            en: {
+                title: "Trendflow", subtitle: "",
+                tagline: "Smart Market & Signal Monitor",
+                themeClassic: "Classic Theme", themeDark: "Dark Theme", themeLight: "Light Theme",
+                prepText: "WAIT", buyText: "BUY", sellText: "SELL", up: "UP", down: "DOWN",
+                marketClosed: "CLOSED"
+            },
+            la: {
+                title: "Trendflow", subtitle: "",
+                tagline: "ລະບົບຕິດຕາມແນວໂນ້ມ ແລະ ສັນຍານຕະຫຼາດ",
+                themeClassic: "ຮູບແບບຄລາສສິກ", themeDark: "ຮູບແບບສີດຳ (Dark)", themeLight: "ຮູບແບບສີຂາວ (Light)",
+                prepText: "ລໍຖ້າ", buyText: "ຊື້ຂຶ້ນ (BUY)", sellText: "ຊື້ລົງ (SELL)", up: "UP", down: "DOWN",
+                marketClosed: "ຕະຫຼາດປິດ"
+            },
+            th: {
+                title: "Trendflow", subtitle: "",
+                tagline: "ระบบติดตามแนวโน้มและสัญญาณตลาด",
+                themeClassic: "ธีมคลาสสิก", themeDark: "ธีมสีดำ (Dark)", themeLight: "ธีมสีขาว (Light)",
+                prepText: "รอสัญญาณ", buyText: "ซื้อขึ้น (BUY)", sellText: "ซื้อลง (SELL)", up: "UP", down: "DOWN",
+                marketClosed: "ตลาดปิด"
+            }
+        };
+
+        let currentLang = localStorage.getItem('traderLang') || 'en';
+        let currentTheme = localStorage.getItem('traderTheme') || 'classic';
+        let activeModalCoin = null; 
+
+        // -----------------------------
+        // 2. Data
+        // -----------------------------
+        const cryptoData = [
+            { id: 1, name: "BTC", pair: "BINANCE:BTCUSDT", apiSym: "BTCUSDT", logo: "https://cryptologos.cc/logos/bitcoin-btc-logo.svg?v=025", prepStart: 6, isMetal: false },
+            { id: 2, name: "ETH", pair: "BINANCE:ETHUSDT", apiSym: "ETHUSDT", logo: "https://cryptologos.cc/logos/ethereum-eth-logo.svg?v=025", prepStart: 10, isMetal: false },
+            { id: 3, name: "BNB", pair: "BINANCE:BNBUSDT", apiSym: "BNBUSDT", logo: "https://cryptologos.cc/logos/bnb-bnb-logo.svg?v=025", prepStart: 30, isMetal: false },
+            { id: 4, name: "SOL", pair: "BINANCE:SOLUSDT", apiSym: "SOLUSDT", logo: "https://cryptologos.cc/logos/solana-sol-logo.svg?v=025", prepStart: 36, isMetal: false },
+            { id: 5, name: "SUI", pair: "BINANCE:SUIUSDT", apiSym: "SUIUSDT", logo: "https://cryptologos.cc/logos/sui-sui-logo.svg?v=025", prepStart: 40, isMetal: false },
+            { id: 6, name: "XRP", pair: "BINANCE:XRPUSDT", apiSym: "XRPUSDT", logo: "https://cryptologos.cc/logos/xrp-xrp-logo.svg?v=025", prepStart: 25, isMetal: false },
+            { id: 7, name: "DOGE", pair: "BINANCE:DOGEUSDT", apiSym: "DOGEUSDT", logo: "https://cryptologos.cc/logos/dogecoin-doge-logo.svg?v=025", prepStart: 20, isMetal: false },
+            { id: 8, name: "TRX", pair: "BINANCE:TRXUSDT", apiSym: "TRXUSDT", logo: "https://cryptologos.cc/logos/tron-trx-logo.svg?v=025", prepStart: 45, isMetal: false },
+            
+            { id: 9, name: "GOLD", pair: "OANDA:XAUUSD", logo: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='48' fill='%23FEF3C7'/%3E%3Crect x='15' y='32' width='70' height='36' rx='4' fill='%23FBBF24' stroke='%23D97706' stroke-width='4'/%3E%3Crect x='22' y='39' width='56' height='22' rx='2' fill='none' stroke='%23D97706' stroke-width='2'/%3E%3Ctext x='50' y='54' font-family='Arial' font-size='14' font-weight='900' text-anchor='middle' fill='%23D97706'%3EGOLD%3C/text%3E%3C/svg%3E", prepStart: 15, isMetal: true },
+            { id: 10, name: "SILVER", pair: "OANDA:XAGUSD", logo: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='48' fill='%23F3F4F6'/%3E%3Crect x='15' y='32' width='70' height='36' rx='4' fill='%23D1D5DB' stroke='%234B5563' stroke-width='4'/%3E%3Crect x='22' y='39' width='56' height='22' rx='2' fill='none' stroke='%234B5563' stroke-width='2'/%3E%3Ctext x='50' y='54' font-family='Arial' font-size='13' font-weight='900' text-anchor='middle' fill='%234B5563'%3ESILVER%3C/text%3E%3C/svg%3E", prepStart: 50, isMetal: true }
+        ];
+
+        // -----------------------------
+        // 3. Settings & Theme Engine
+        // -----------------------------
+        function applySettings() {
+            document.getElementById('langSelect').value = currentLang;
+            document.getElementById('themeSelect').value = currentTheme;
+            document.body.setAttribute('data-theme', currentTheme);
+            
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const key = el.getAttribute('data-i18n');
+                if (i18n[currentLang][key]) el.innerHTML = i18n[currentLang][key];
+            });
+            
+            forceUpdateUI();
+        }
+
+        function forceUpdateUI() {
+            const now = new Date();
+            const isWeekend = (now.getDay() === 0 || now.getDay() === 6);
+
+            cryptoData.forEach(coin => {
+                if (coin.isMetal && isWeekend) setCoinToClosed(coin);
+                else if (coin.currentSignal === 'PREPARE') setCoinToPrepare(coin);
+                else generateCoinSignal(coin);
+            });
+        }
+
+        function changeLanguage(lang) {
+            currentLang = lang;
+            localStorage.setItem('traderLang', lang);
+            applySettings();
+        }
+
+        function changeTheme(theme) {
+            currentTheme = theme;
+            localStorage.setItem('traderTheme', theme);
+            document.body.setAttribute('data-theme', theme);
+            
+            const metaTheme = document.getElementById('theme-color-meta');
+            if(theme === 'classic') metaTheme.setAttribute("content", "#070B14");
+            else if(theme === 'dark') metaTheme.setAttribute("content", "#030303");
+            else metaTheme.setAttribute("content", "#eef2f7");
+
+            const tvTheme = theme === 'light' ? 'light' : 'dark';
+            const tvBg = theme === 'light' ? '#f8fafc' : (theme === 'dark' ? '#18181b' : '#0a0f1a');
+            const tvGrid = theme === 'light' ? '#e2e8f0' : (theme === 'dark' ? '#27272a' : '#162032');
+            
+            cryptoData.forEach(coin => {
+                document.getElementById(`tv_${coin.name}`).innerHTML = "";
+                new TradingView.widget({
+                    "autosize": true, "symbol": coin.pair, "interval": "1", "timezone": "Asia/Bangkok",
+                    "theme": tvTheme, "style": "1", "locale": "en", "enable_publishing": false,
+                    "backgroundColor": tvBg, "gridColor": tvGrid, 
+                    "hide_top_toolbar": true, "hide_legend": true, "save_image": false, 
+                    "container_id": `tv_${coin.name}`, "hide_volume": true, "disabled_features": ["header_widget", "left_toolbar"]
+                });
+            });
+        }
+
+        // -----------------------------
+        // 4. Initialize Cards
+        // -----------------------------
+        function initCards() {
+            const container = document.getElementById('signals-container');
+            cryptoData.forEach(coin => {
+                coin.baseUp = 50; coin.up = 50; coin.down = 50; coin.currentSignal = 'PREPARE';
+
+                const cardHTML = `
+                    <div id="card_${coin.name}" onclick="openModal('${coin.name}')" class="card-item glass-panel cursor-pointer hover:-translate-y-1.5 bg-cardBg rounded-2xl p-4 border border-borderColor shadow-xl flex flex-col gap-3 relative overflow-hidden transition-all duration-300">
+                        <div id="border_${coin.name}" class="absolute top-0 left-0 w-full h-1.5 bg-gray-500 transition-colors duration-300"></div>
+                        
+                        <div class="flex justify-between items-center mb-1.5 mt-1 gap-2">
+                            <div class="flex items-center gap-2.5">
+                                <img src="${coin.logo}" class="w-11 h-11 rounded-full bg-white p-1 shadow-md object-contain shrink-0 ring-1 ring-black/5">
+                                <div class="flex flex-col justify-center min-w-[70px]">
+                                    <h3 class="font-extrabold text-lg leading-none text-textMain tracking-tight">${coin.name}</h3>
+                                    <p class="text-[13px] font-bold text-textMuted tracking-wide mt-1.5">$ <span id="price_${coin.name}">...</span></p>
+                                </div>
+                            </div>
+                            
+                            <div class="flex-1 flex justify-center items-center">
+                                <span id="main_pct_${coin.name}" class="text-3xl md:text-4xl font-black text-textMuted drop-shadow-md tracking-tighter">50%</span>
+                            </div>
+
+                            <div id="badge_${coin.name}" class="shrink-0"></div>
+                        </div>
+
+                        <div class="tv-chart w-full h-32 mt-0.5 bg-innerBox rounded-xl border border-borderColor overflow-hidden pointer-events-none" id="tv_${coin.name}"></div>
+
+                        <div class="mt-0.5">
+                            <div class="flex justify-between text-xs font-bold mb-1.5 tracking-wide">
+                                <span id="upText_${coin.name}" class="text-textMuted">${i18n[currentLang].up} 50%</span>
+                                <span id="downText_${coin.name}" class="text-textMuted">${i18n[currentLang].down} 50%</span>
+                            </div>
+                            <div class="flex h-3 w-full gap-1 bg-innerBox border border-borderColor/60 rounded-full overflow-hidden p-0.5">
+                                <div id="upBar_${coin.name}" class="bg-gray-500 rounded-full transition-all duration-700 ease-in-out" style="width: 50%"></div>
+                                <div id="downBar_${coin.name}" class="bg-gray-600 rounded-full transition-all duration-700 ease-in-out" style="width: 50%"></div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                container.innerHTML += cardHTML;
+            });
+
+            applySettings();
+            setInterval(syncClockTimers, 500);
+            fetchLivePrices(); 
+            setInterval(fetchLivePrices, 1500); 
+            
+            setTimeout(() => changeTheme(currentTheme), 100);
+        }
+
+        // -----------------------------
+        // 5. Timer Logic & Weekend Closure
+        // -----------------------------
+        let lastSecond = -1;
+        function syncClockTimers() {
+            const now = new Date();
+            const currentSecond = now.getSeconds();
+            const isWeekend = (now.getDay() === 0 || now.getDay() === 6);
+
+            if (currentSecond === lastSecond) return;
+            lastSecond = currentSecond;
+
+            cryptoData.forEach(coin => {
+                if (coin.isMetal && isWeekend) {
+                    if (coin.currentSignal !== 'CLOSED') setCoinToClosed(coin);
+                    return; 
+                }
+
+                let elapsed = currentSecond - coin.prepStart;
+                if (elapsed < 0) elapsed += 60;
+
+                if (elapsed < 20) {
+                    if (coin.currentSignal !== 'PREPARE') setCoinToPrepare(coin);
+                } else {
+                    if (coin.currentSignal === 'PREPARE') generateCoinSignal(coin);
+                }
+
+                let cycleSeed = getCurrentCycleSeed(coin);
+                let jitterSeed = cycleSeed + "_sec_" + currentSecond; 
+                
+                let randJitter = getSeededRandom(jitterSeed);
+                let jitter = Math.floor(randJitter * 5) - 2; 
+                
+                let displayUp = coin.baseUp + jitter;
+
+                if (coin.currentSignal === 'BUY') {
+                    if (displayUp < 75) displayUp = 75;
+                    if (displayUp > 98) displayUp = 98;
+                } else if (coin.currentSignal === 'SELL') {
+                    if (displayUp < 2) displayUp = 2;
+                    if (displayUp > 25) displayUp = 25;
+                } else { 
+                    if (displayUp < 40) displayUp = 40;
+                    if (displayUp > 60) displayUp = 60;
+                }
+
+                coin.up = displayUp;
+                coin.down = 100 - coin.up;
+
+                updateProgressUI(coin);
+            });
+        }
+
+        function setCoinToClosed(coin) {
+            coin.currentSignal = 'CLOSED';
+            coin.baseUp = 50; coin.up = 50; coin.down = 50;
+
+            const card = document.getElementById(`card_${coin.name}`);
+            const badge = document.getElementById(`badge_${coin.name}`);
+            const border = document.getElementById(`border_${coin.name}`);
+
+            card.dataset.signal = 'CLOSED';
+            
+            let btnClass = "bg-slate-700/40 border border-slate-500/40 text-slate-300 text-[10px] md:text-xs font-black py-1.5 px-3 md:px-4 rounded-xl flex items-center tracking-wider";
+            badge.innerHTML = `<i class="fa-solid fa-lock mr-1.5"></i>${i18n[currentLang].marketClosed}`;
+            badge.className = btnClass;
+            border.className = "absolute top-0 left-0 w-full h-1.5 bg-slate-500";
+            card.className = "card-item glass-panel cursor-pointer hover:-translate-y-1.5 bg-cardBg rounded-2xl p-4 border border-slate-500/25 flex flex-col gap-3 relative overflow-hidden transition-all duration-300 opacity-85 shadow-lg";
+
+            updateProgressUI(coin);
+
+            if (activeModalCoin === coin.name) {
+                syncModalUI(coin, badge.innerHTML, btnClass);
+            }
+        }
+
+        function setCoinToPrepare(coin) {
+            coin.currentSignal = 'PREPARE';
+            coin.baseUp = 50; 
+
+            const card = document.getElementById(`card_${coin.name}`);
+            const badge = document.getElementById(`badge_${coin.name}`);
+            const border = document.getElementById(`border_${coin.name}`);
+
+            card.dataset.signal = 'PREPARE';
+            
+            let btnClass = "bg-yellow-500/15 border border-yellow-400/45 text-yellow-300 text-[10px] md:text-xs font-black py-1.5 px-3 md:px-4 rounded-xl flex items-center shadow-[0_0_12px_rgba(250,204,21,0.16)] tracking-wider";
+            badge.innerHTML = `<i class="fa-solid fa-clock mr-1.5 text-[10px]"></i>${i18n[currentLang].prepText}`;
+            badge.className = btnClass;
+            border.className = "absolute top-0 left-0 w-full h-1.5 bg-yellow-400 shadow-[0_0_12px_#FACC15]";
+            card.className = "card-item glass-panel cursor-pointer hover:-translate-y-1.5 bg-cardBg rounded-2xl p-4 border border-yellow-400/35 flex flex-col gap-3 relative overflow-hidden transition-all duration-300 shadow-xl";
+
+            if (activeModalCoin === coin.name) {
+                syncModalUI(coin, badge.innerHTML, btnClass);
+            }
+        }
+
+        function generateCoinSignal(coin) {
+            let cycleSeed = getCurrentCycleSeed(coin);
+            
+            let randSignal = getSeededRandom(cycleSeed + "_signal");
+            let randPercent = getSeededRandom(cycleSeed + "_percent");
+
+            coin.currentSignal = randSignal > 0.5 ? 'BUY' : 'SELL';
+            let strongPercent = Math.floor(randPercent * (95 - 75 + 1)) + 75; 
+            
+            coin.baseUp = coin.currentSignal === 'BUY' ? strongPercent : 100 - strongPercent;
+            
+            const card = document.getElementById(`card_${coin.name}`);
+            const badge = document.getElementById(`badge_${coin.name}`);
+            const border = document.getElementById(`border_${coin.name}`);
+            let btnClass = "";
+
+            card.dataset.signal = coin.currentSignal;
+
+            if (coin.currentSignal === 'BUY') {
+                btnClass = "bg-gradient-to-r from-emerald-500 to-brandGreen text-slate-950 text-[10px] md:text-xs font-black py-1.5 px-3 md:px-4 rounded-xl shadow-[0_0_18px_rgba(0,230,118,0.55)] ring-1 ring-brandGreen/70 flex items-center tracking-wider";
+                badge.innerHTML = `<span class="live-dot bg-slate-950"></span><i class="fa-solid fa-arrow-trend-up mr-1"></i>${i18n[currentLang].buyText}`;
+                badge.className = btnClass;
+                border.className = "absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-emerald-400 via-brandGreen to-teal-300 shadow-[0_0_14px_#00E676]";
+                card.className = "card-item glass-panel signal-active-buy cursor-pointer hover:-translate-y-1.5 bg-cardBg rounded-2xl p-4 border-2 flex flex-col gap-3 relative overflow-hidden transition-all duration-300";
+            } else {
+                btnClass = "bg-gradient-to-r from-red-600 via-rose-600 to-brandRed text-white text-[10px] md:text-xs font-black py-1.5 px-3 md:px-4 rounded-xl shadow-[0_0_18px_rgba(255,61,0,0.6)] ring-1 ring-brandRed/70 flex items-center tracking-wider";
+                badge.innerHTML = `<span class="live-dot bg-white"></span><i class="fa-solid fa-arrow-trend-down mr-1"></i>${i18n[currentLang].sellText}`;
+                badge.className = btnClass;
+                border.className = "absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-red-500 via-brandRed to-orange-400 shadow-[0_0_14px_#FF3D00]";
+                card.className = "card-item glass-panel signal-active-sell cursor-pointer hover:-translate-y-1.5 bg-cardBg rounded-2xl p-4 border-2 flex flex-col gap-3 relative overflow-hidden transition-all duration-300";
+            }
+
+            if (activeModalCoin === coin.name) {
+                syncModalUI(coin, badge.innerHTML, btnClass);
+            }
+        }
+
+        function syncModalUI(coin, badgeHTML, badgeClass) {
+            document.getElementById('modal_badge').innerHTML = badgeHTML;
+            document.getElementById('modal_badge').className = badgeClass + " px-6 py-2.5 text-sm"; 
+            
+            const modalContainer = document.getElementById('modalContainer');
+            const modalTopBorder = document.getElementById('modal_top_border');
+
+            if (coin.currentSignal === 'PREPARE') {
+                modalContainer.className = "bg-cardBg glass-panel w-full max-w-4xl rounded-3xl border border-yellow-400/40 p-6 md:p-8 relative flex flex-col modal-animate shadow-[0_20px_60px_rgba(250,204,21,0.18)] overflow-y-auto max-h-[95vh] transition-all duration-300";
+                modalTopBorder.className = "absolute top-0 left-0 w-full h-1.5 bg-yellow-400 shadow-[0_0_12px_#FACC15] transition-colors duration-300";
+            } else if (coin.currentSignal === 'BUY') {
+                modalContainer.className = "bg-cardBg glass-panel signal-active-buy w-full max-w-4xl rounded-3xl border-2 p-6 md:p-8 relative flex flex-col modal-animate overflow-y-auto max-h-[95vh] transition-all duration-300";
+                modalTopBorder.className = "absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-emerald-400 via-brandGreen to-teal-300 shadow-[0_0_14px_#00E676] transition-colors duration-300";
+            } else if (coin.currentSignal === 'CLOSED') {
+                modalContainer.className = "bg-cardBg glass-panel w-full max-w-4xl rounded-3xl border border-slate-500/30 p-6 md:p-8 relative flex flex-col modal-animate shadow-2xl overflow-y-auto max-h-[95vh] transition-all duration-300";
+                modalTopBorder.className = "absolute top-0 left-0 w-full h-1.5 bg-slate-500 transition-colors duration-300";
+            } else {
+                modalContainer.className = "bg-cardBg glass-panel signal-active-sell w-full max-w-4xl rounded-3xl border-2 p-6 md:p-8 relative flex flex-col modal-animate overflow-y-auto max-h-[95vh] transition-all duration-300";
+                modalTopBorder.className = "absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-red-500 via-brandRed to-orange-400 shadow-[0_0_14px_#FF3D00] transition-colors duration-300";
+            }
+        }
+
+        function updateProgressUI(coin) {
+            const upText = document.getElementById(`upText_${coin.name}`);
+            const downText = document.getElementById(`downText_${coin.name}`);
+            const upBar = document.getElementById(`upBar_${coin.name}`);
+            const downBar = document.getElementById(`downBar_${coin.name}`);
+            const mainPctEl = document.getElementById(`main_pct_${coin.name}`);
+
+            if (!upText) return;
+
+            upText.innerText = `${i18n[currentLang].up} ${Math.round(coin.up)}%`;
+            downText.innerText = `${i18n[currentLang].down} ${Math.round(coin.down)}%`;
+            upBar.style.width = `${coin.up}%`; downBar.style.width = `${coin.down}%`;
+
+            if (coin.currentSignal === 'PREPARE') {
+                upText.className = downText.className = "text-textMuted font-bold";
+                upBar.className = downBar.className = "bg-gray-600/50 rounded-full transition-all duration-700 ease-in-out";
+                if(mainPctEl) {
+                    mainPctEl.innerText = `${Math.round(Math.max(coin.up, coin.down))}%`;
+                    mainPctEl.className = "text-3xl md:text-4xl font-black text-yellow-400 drop-shadow-md tracking-tighter";
+                }
+            } else if (coin.currentSignal === 'CLOSED') {
+                upText.className = downText.className = "text-textMuted font-bold";
+                upBar.className = downBar.className = "bg-gray-600/50 rounded-full transition-all duration-700 ease-in-out";
+                if(mainPctEl) {
+                    mainPctEl.innerText = `-`;
+                    mainPctEl.className = "text-3xl md:text-4xl font-black text-gray-500 drop-shadow-md tracking-tighter";
+                }
+            } else if (coin.currentSignal === 'BUY') {
+                upText.className = "text-brandGreen drop-shadow-[0_0_6px_rgba(0,230,118,0.85)] font-black";
+                downText.className = "text-textMuted font-bold";
+                upBar.className = "bg-gradient-to-r from-emerald-500 to-brandGreen rounded-full transition-all duration-700 ease-in-out shadow-[0_0_10px_#00E676]";
+                downBar.className = "bg-gray-700/40 rounded-full transition-all duration-700 ease-in-out";
+                if(mainPctEl) {
+                    mainPctEl.innerText = `${Math.round(coin.up)}%`;
+                    mainPctEl.className = "text-3xl md:text-4xl font-black text-brandGreen drop-shadow-[0_0_10px_rgba(0,230,118,0.9)] tracking-tighter";
+                }
+            } else {
+                upText.className = "text-textMuted font-bold";
+                downText.className = "text-brandRed drop-shadow-[0_0_6px_rgba(255,61,0,0.85)] font-black";
+                upBar.className = "bg-gray-700/40 rounded-full transition-all duration-700 ease-in-out";
+                downBar.className = "bg-gradient-to-r from-red-600 to-brandRed rounded-full transition-all duration-700 ease-in-out shadow-[0_0_10px_#FF3D00]";
+                if(mainPctEl) {
+                    mainPctEl.innerText = `${Math.round(coin.down)}%`;
+                    mainPctEl.className = "text-3xl md:text-4xl font-black text-brandRed drop-shadow-[0_0_10px_rgba(255,61,0,0.9)] tracking-tighter";
+                }
+            }
+
+            // Update Modal if Open
+            if (activeModalCoin === coin.name) {
+                document.getElementById('modal_upText').innerText = upText.innerText;
+                document.getElementById('modal_downText').innerText = downText.innerText;
+                document.getElementById('modal_upText').className = upText.className;
+                document.getElementById('modal_downText').className = downText.className;
+                document.getElementById('modal_upBar').className = upBar.className;
+                document.getElementById('modal_downBar').className = downBar.className;
+                document.getElementById('modal_upBar').style.width = upBar.style.width;
+                document.getElementById('modal_downBar').style.width = downBar.style.width;
+
+                const modalMainPctEl = document.getElementById('modal_main_pct');
+                if(modalMainPctEl) {
+                    modalMainPctEl.innerText = mainPctEl.innerText;
+                    modalMainPctEl.className = mainPctEl.className.replace("text-3xl", "text-6xl").replace("md:text-4xl", "md:text-6xl");
+                }
+            }
+        }
+
+        // -----------------------------
+        // 6. Modal Engine
+        // -----------------------------
+        function openModal(coinName) {
+            activeModalCoin = coinName;
+            const coin = cryptoData.find(c => c.name === coinName);
+            const overlay = document.getElementById('modalOverlay');
+            
+            document.getElementById('modal_logo').src = coin.logo;
+            document.getElementById('modal_name').innerText = coin.name;
+            
+            document.getElementById('modal_price').innerText = document.getElementById(`price_${coin.name}`).innerText;
+            
+            document.getElementById('modalTvContainer').innerHTML = '<div id="tv_modal" class="w-full h-full"></div>';
+            
+            const tvTheme = currentTheme === 'light' ? 'light' : 'dark';
+            const tvBg = currentTheme === 'light' ? '#f8fafc' : (currentTheme === 'dark' ? '#18181b' : '#0a0f1a');
+            const tvGrid = currentTheme === 'light' ? '#e2e8f0' : (currentTheme === 'dark' ? '#27272a' : '#162032');
+
+            new TradingView.widget({
+                "autosize": true, "symbol": coin.pair, "interval": "1", "timezone": "Asia/Bangkok",
+                "theme": tvTheme, "style": "1", "locale": "en", "enable_publishing": false,
+                "backgroundColor": tvBg, "gridColor": tvGrid, 
+                "hide_top_toolbar": false, "hide_legend": false, "save_image": false, "container_id": `tv_modal`
+            });
+
+            overlay.classList.remove('hidden'); overlay.classList.add('flex');
+            
+            if(coin.currentSignal === 'PREPARE') setCoinToPrepare(coin);
+            else if(coin.currentSignal === 'CLOSED') setCoinToClosed(coin);
+            else updateProgressUI(coin);
+            
+            const badgeEl = document.getElementById(`badge_${coin.name}`);
+            if(badgeEl) syncModalUI(coin, badgeEl.innerHTML, badgeEl.className);
+        }
+
+        function closeModal() {
+            activeModalCoin = null;
+            const overlay = document.getElementById('modalOverlay');
+            overlay.classList.add('hidden'); overlay.classList.remove('flex');
+            document.getElementById('modalTvContainer').innerHTML = ''; 
+        }
+
+        // -----------------------------
+        // 7. REAL-TIME DATA (TRADINGVIEW DIRECT SCANNER)
+        // -----------------------------
+        let backupGold = 2445.500;
+        let backupSilver = 29.50000;
+        let lastMetalFetch = 0;
+
+        async function fetchLivePrices() {
+            const map = {}; 
+            const now = new Date();
+            const isWeekend = (now.getDay() === 0 || now.getDay() === 6);
+
+            try {
+                const resBinance = await fetch('https://api.binance.com/api/v3/ticker/price');
+                const dataBinance = await resBinance.json();
+                dataBinance.forEach(p => { map["BINANCE:" + p.symbol] = p.price; });
+            } catch(e) {}
+
+            let tvSymbols = cryptoData.filter(c => !c.pair.includes("BINANCE")).map(c => c.pair);
+            if (tvSymbols.length > 0) {
+                try {
+                    const resTV = await fetch('https://scanner.tradingview.com/global/scan', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'text/plain' },
+                        body: JSON.stringify({
+                            "symbols": { "tickers": tvSymbols },
+                            "columns": ["close"]
+                        })
+                    });
+                    const dataTV = await resTV.json();
+                    if (dataTV.data) {
+                        dataTV.data.forEach(item => {
+                            map[item.s] = item.d[0].toString();
+                        });
+                    }
+                } catch(e) {}
+            }
+
+            if (!map["OANDA:XAUUSD"] || !map["OANDA:XAGUSD"]) {
+                if (now.getTime() - lastMetalFetch > 60000) {
+                    try {
+                        const resCG = await fetch('https://api.coingecko.com/api/v3/simple/price?ids=tether-gold,kinesis-silver&vs_currencies=usd');
+                        const dataCG = await resCG.json();
+                        if(dataCG['tether-gold']) backupGold = dataCG['tether-gold'].usd;
+                        if(dataCG['kinesis-silver']) backupSilver = dataCG['kinesis-silver'].usd;
+                        lastMetalFetch = now.getTime();
+                    } catch(e) {}
+                }
+            }
+
+            let nowSec = now.getSeconds();
+            cryptoData.forEach(coin => {
+                const el = document.getElementById(`price_${coin.name}`);
+                if (!el) return;
+
+                let rp = null;
+                
+                if (map[coin.pair]) {
+                    rp = parseFloat(map[coin.pair]);
+                } 
+                else if (coin.apiSym && map["BINANCE:" + coin.apiSym]) {
+                    rp = parseFloat(map["BINANCE:" + coin.apiSym]);
+                } 
+                else if (coin.name === 'GOLD') {
+                    let seed = "GOLD_SEC_" + nowSec;
+                    rp = isWeekend ? backupGold : backupGold + ((getSeededRandom(seed) * 0.4) - 0.2);
+                }
+                else if (coin.name === 'SILVER') {
+                    let seed = "SILVER_SEC_" + nowSec;
+                    rp = isWeekend ? backupSilver : backupSilver + ((getSeededRandom(seed) * 0.02) - 0.01);
+                }
+
+                if (rp) {
+                    let fp;
+                    if (coin.name === 'GOLD') {
+                        fp = rp.toFixed(3);
+                    } else if (coin.name === 'SILVER') {
+                        fp = rp.toFixed(5);
+                    } else {
+                        fp = rp >= 1000 ? rp.toFixed(2) : (rp >= 10 ? rp.toFixed(3) : rp.toFixed(5));
+                    }
+                    
+                    if (el.innerText !== fp) {
+                        el.innerText = fp;
+                        if(activeModalCoin === coin.name) {
+                            const modalPriceEl = document.getElementById('modal_price');
+                            if (modalPriceEl) modalPriceEl.innerText = fp;
+                        }
+                    }
+                }
+            });
+        }
+
+        document.getElementById('modalOverlay').addEventListener('click', function(e) { if(e.target === this) closeModal(); });
+
+        window.onload = initCards;
+    </script>
+</body>
+</html>
