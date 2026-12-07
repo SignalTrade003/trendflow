@@ -142,7 +142,6 @@
             -webkit-backdrop-filter: blur(14px);
         }
 
-        /* Login Screen Matching Reference Image */
         .login-backdrop {
             background:
                 radial-gradient(circle at 18% 22%, rgba(37, 99, 235, 0.42), transparent 42%),
@@ -207,15 +206,12 @@
 
     <!-- Login Modal Layer -->
     <div id="loginModalOverlay" class="fixed inset-0 z-[10000] login-backdrop flex items-center justify-center p-4 overflow-hidden">
-        <!-- Decorative Market Grid & Glow -->
         <div class="login-chart-bg absolute inset-0 pointer-events-none"></div>
         <div class="absolute -bottom-24 left-1/2 -translate-x-1/2 w-[520px] h-[180px] bg-blue-500/30 blur-3xl rounded-full pointer-events-none"></div>
 
         <div class="login-glass-card w-full max-w-[390px] rounded-[28px] p-6 md:p-7 relative flex flex-col modal-animate z-10">
-            <!-- Top App Icon -->
             <div class="text-center mb-5">
                 <div class="w-[68px] h-[68px] mx-auto mb-3.5 rounded-[18px] bg-gradient-to-b from-[#1e40af] via-[#1d4ed8] to-[#0f172a] border border-white/50 flex items-center justify-center shadow-[0_12px_25px_rgba(15,23,42,0.4),0_0_20px_rgba(59,130,246,0.45)]">
-                    <!-- Upward Chart Bars + Arrow Logo -->
                     <svg class="w-10 h-10" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
                         <rect x="8" y="28" width="6" height="11" rx="1.5" fill="#93C5FD"/>
                         <rect x="17" y="22" width="6" height="17" rx="1.5" fill="#60A5FA"/>
@@ -299,6 +295,11 @@
         </div>
         
         <div class="flex flex-wrap gap-2.5 items-center">
+            <button onclick="resetSignalState()" class="bg-innerBox hover:bg-red-500/15 text-textMuted hover:text-red-400 border border-borderColor hover:border-red-500/40 font-bold rounded-xl px-3.5 py-2 text-xs md:text-sm transition cursor-pointer flex items-center gap-1.5" title="Reset WIN/LOSE history">
+                <i class="fa-solid fa-rotate-left"></i>
+                <span data-i18n="resetBtn">Reset</span>
+            </button>
+
             <select id="themeSelect" onchange="changeTheme(this.value)" class="bg-innerBox text-textMain border border-borderColor hover:border-blue-500/50 font-bold rounded-xl px-3.5 py-2 text-xs md:text-sm focus:outline-none focus:border-blue-500 cursor-pointer transition">
                 <option value="classic" data-i18n="themeClassic">Classic Theme</option>
                 <option value="dark" data-i18n="themeDark">Dark Theme</option>
@@ -331,9 +332,12 @@
                 <div class="flex items-center gap-4">
                     <img id="modal_logo" src="" class="w-16 h-16 md:w-20 md:h-20 rounded-2xl bg-white p-2 shadow-lg object-contain ring-1 ring-black/5">
                     <div>
-                        <h2 class="text-3xl md:text-5xl font-black tracking-tight text-textMain flex items-baseline gap-2">
-                            <span id="modal_name"></span> <span class="text-lg md:text-2xl text-textMuted font-bold">/ USDT</span>
-                        </h2>
+                        <div class="flex items-center gap-2.5 flex-wrap">
+                            <h2 class="text-3xl md:text-5xl font-black tracking-tight text-textMain flex items-baseline gap-2">
+                                <span id="modal_name"></span> <span class="text-lg md:text-2xl text-textMuted font-bold">/ USDT</span>
+                            </h2>
+                            <span id="modal_streak_badge" class="text-xs font-black px-2.5 py-1 rounded-lg bg-innerBox border border-borderColor text-textMuted"></span>
+                        </div>
                         <div class="flex items-baseline mt-2 flex-wrap gap-3">
                             <p class="text-2xl md:text-4xl font-black text-textMain tracking-tight">$ <span id="modal_price">...</span></p>
                             <span id="modal_main_pct" class="text-4xl md:text-6xl font-black text-textMuted tracking-tighter">50%</span>
@@ -391,13 +395,25 @@
             return (result >>> 0) / 4294967296; 
         }
 
-        function getCurrentCycleSeed(coin) {
+        function getCycleStartTimestamp(coin, offsetMinutes = 0) {
             let now = new Date();
-            let cycleStart = new Date(now.getFullYear(), now.getMonth(), now.getDate(), now.getHours(), now.getMinutes(), coin.prepStart, 0);
+            let cycleStart = new Date(
+                now.getFullYear(),
+                now.getMonth(),
+                now.getDate(),
+                now.getHours(),
+                now.getMinutes() + offsetMinutes,
+                coin.prepStart,
+                0
+            );
             if (now.getTime() < cycleStart.getTime()) {
                 cycleStart.setMinutes(cycleStart.getMinutes() - 1);
             }
-            return `${coin.name}_${cycleStart.getTime()}`;
+            return cycleStart.getTime();
+        }
+
+        function getCurrentCycleSeed(coin) {
+            return `${coin.name}_${getCycleStartTimestamp(coin, 0)}`;
         }
 
         // -----------------------------
@@ -409,31 +425,36 @@
                 tagline: "Smart Market & Signal Monitor",
                 themeClassic: "Classic Theme", themeDark: "Dark Theme", themeLight: "Light Theme",
                 prepText: "WAIT", buyText: "BUY", sellText: "SELL", up: "UP", down: "DOWN",
-                marketClosed: "CLOSED"
+                marketClosed: "CLOSED", resetBtn: "Reset",
+                winLabel: "WIN → Flip", loseLabel: "LOSE → Same", initialLabel: "NEW"
             },
             la: {
                 title: "Trendflow", subtitle: "",
                 tagline: "ລະບົບຕິດຕາມແນວໂນ້ມ ແລະ ສັນຍານຕະຫຼາດ",
                 themeClassic: "ຮູບແບບຄລາສສິກ", themeDark: "ຮູບແບບສີດຳ (Dark)", themeLight: "ຮູບແບບສີຂາວ (Light)",
                 prepText: "ລໍຖ້າ", buyText: "ຊື້ຂຶ້ນ (BUY)", sellText: "ຊື້ລົງ (SELL)", up: "UP", down: "DOWN",
-                marketClosed: "ຕະຫຼາດປິດ"
+                marketClosed: "ຕະຫຼາດປິດ", resetBtn: "ຣີເຊັດ",
+                winLabel: "WIN → ປ່ຽນທາງ", loseLabel: "LOSE → ທາງເກົ່າ", initialLabel: "ເລີ່ມຕົ້ນ"
             },
             th: {
                 title: "Trendflow", subtitle: "",
                 tagline: "ระบบติดตามแนวโน้มและสัญญาณตลาด",
                 themeClassic: "ธีมคลาสสิก", themeDark: "ธีมสีดำ (Dark)", themeLight: "ธีมสีขาว (Light)",
                 prepText: "รอสัญญาณ", buyText: "ซื้อขึ้น (BUY)", sellText: "ซื้อลง (SELL)", up: "UP", down: "DOWN",
-                marketClosed: "ตลาดปิด"
+                marketClosed: "ตลาดปิด", resetBtn: "รีเซ็ต",
+                winLabel: "WIN → สวนทาง", loseLabel: "LOSE → ตามเดิม", initialLabel: "เริ่มต้น"
             }
         };
 
         let currentLang = localStorage.getItem('traderLang') || 'en';
         let currentTheme = localStorage.getItem('traderTheme') || 'classic';
-        let activeModalCoin = null; 
+        let activeModalCoin = null;
 
         // -----------------------------
-        // 2. Data
+        // 2. Data & WIN/LOSE Condition State
         // -----------------------------
+        const STORAGE_KEY = 'trendflow_win_lose_state_v1';
+
         const cryptoData = [
             { id: 1, name: "BTC", pair: "BINANCE:BTCUSDT", apiSym: "BTCUSDT", logo: "https://cryptologos.cc/logos/bitcoin-btc-logo.svg?v=025", prepStart: 6, isMetal: false },
             { id: 2, name: "ETH", pair: "BINANCE:ETHUSDT", apiSym: "ETHUSDT", logo: "https://cryptologos.cc/logos/ethereum-eth-logo.svg?v=025", prepStart: 10, isMetal: false },
@@ -443,10 +464,101 @@
             { id: 6, name: "XRP", pair: "BINANCE:XRPUSDT", apiSym: "XRPUSDT", logo: "https://cryptologos.cc/logos/xrp-xrp-logo.svg?v=025", prepStart: 25, isMetal: false },
             { id: 7, name: "DOGE", pair: "BINANCE:DOGEUSDT", apiSym: "DOGEUSDT", logo: "https://cryptologos.cc/logos/dogecoin-doge-logo.svg?v=025", prepStart: 20, isMetal: false },
             { id: 8, name: "TRX", pair: "BINANCE:TRXUSDT", apiSym: "TRXUSDT", logo: "https://cryptologos.cc/logos/tron-trx-logo.svg?v=025", prepStart: 45, isMetal: false },
-            
             { id: 9, name: "GOLD", pair: "OANDA:XAUUSD", logo: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='48' fill='%23FEF3C7'/%3E%3Crect x='15' y='32' width='70' height='36' rx='4' fill='%23FBBF24' stroke='%23D97706' stroke-width='4'/%3E%3Crect x='22' y='39' width='56' height='22' rx='2' fill='none' stroke='%23D97706' stroke-width='2'/%3E%3Ctext x='50' y='54' font-family='Arial' font-size='14' font-weight='900' text-anchor='middle' fill='%23D97706'%3EGOLD%3C/text%3E%3C/svg%3E", prepStart: 15, isMetal: true },
             { id: 10, name: "SILVER", pair: "OANDA:XAGUSD", logo: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='48' fill='%23F3F4F6'/%3E%3Crect x='15' y='32' width='70' height='36' rx='4' fill='%23D1D5DB' stroke='%234B5563' stroke-width='4'/%3E%3Crect x='22' y='39' width='56' height='22' rx='2' fill='none' stroke='%234B5563' stroke-width='2'/%3E%3Ctext x='50' y='54' font-family='Arial' font-size='13' font-weight='900' text-anchor='middle' fill='%234B5563'%3ESILVER%3C/text%3E%3C/svg%3E", prepStart: 50, isMetal: true }
         ];
+
+        function loadPersistedCoinState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                return raw ? JSON.parse(raw) : {};
+            } catch (e) {
+                return {};
+            }
+        }
+
+        function savePersistedCoinState() {
+            const payload = {};
+            cryptoData.forEach(coin => {
+                payload[coin.name] = {
+                    lastSignalCycleId: coin.lastSignalCycleId || null,
+                    lastSignalDir: coin.lastSignalDir || null,     // 'BUY' | 'SELL'
+                    entryPrice: coin.entryPrice || null,
+                    lastOutcome: coin.lastOutcome || null,       // 'WIN' | 'LOSE' | null
+                    nextDirection: coin.nextDirection || null    // 'BUY' | 'SELL' | null
+                };
+            });
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+            } catch (e) {}
+        }
+
+        function resetSignalState() {
+            localStorage.removeItem(STORAGE_KEY);
+            cryptoData.forEach(coin => {
+                coin.lastSignalCycleId = null;
+                coin.lastSignalDir = null;
+                coin.entryPrice = null;
+                coin.lastOutcome = null;
+                coin.nextDirection = null;
+                coin.currentSignal = 'PREPARE';
+                coin.baseUp = 50;
+                coin.up = 50;
+                coin.down = 50;
+            });
+            forceUpdateUI();
+        }
+
+        function getOppositeDirection(dir) {
+            return dir === 'BUY' ? 'SELL' : 'BUY';
+        }
+
+        /**
+         * Evaluate previous trade outcome when entering a new cycle:
+         * - WIN  -> flip direction (BUY -> SELL, SELL -> BUY)
+         * - LOSE -> keep same direction (BUY -> BUY, SELL -> SELL)
+         */
+        function evaluatePreviousTradeAndSetNextDirection(coin, currentCycleId, latestPrice) {
+            if (!coin.lastSignalCycleId || coin.lastSignalCycleId === currentCycleId) {
+                return;
+            }
+            if (!coin.lastSignalDir || coin.entryPrice == null || latestPrice == null) {
+                return;
+            }
+
+            const priceDiff = latestPrice - coin.entryPrice;
+            if (Math.abs(priceDiff) < 1e-9) {
+                // Flat price fallback: deterministic seeded tie-breaker
+                const tieRand = getSeededRandom(currentCycleId + "_tie");
+                coin.lastOutcome = tieRand >= 0.5 ? 'WIN' : 'LOSE';
+            } else if (coin.lastSignalDir === 'BUY') {
+                coin.lastOutcome = priceDiff > 0 ? 'WIN' : 'LOSE';
+            } else {
+                coin.lastOutcome = priceDiff < 0 ? 'WIN' : 'LOSE';
+            }
+
+            // Core rule: WIN -> change direction, LOSE -> stay on same direction
+            coin.nextDirection = (coin.lastOutcome === 'WIN')
+                ? getOppositeDirection(coin.lastSignalDir)
+                : coin.lastSignalDir;
+
+            savePersistedCoinState();
+        }
+
+        function renderStreakBadgeText(coin) {
+            if (!coin.lastOutcome) return i18n[currentLang].initialLabel;
+            return coin.lastOutcome === 'WIN' ? i18n[currentLang].winLabel : i18n[currentLang].loseLabel;
+        }
+
+        function renderStreakBadgeStyle(coin) {
+            if (!coin.lastOutcome) {
+                return "text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-innerBox border border-borderColor text-textMuted";
+            }
+            if (coin.lastOutcome === 'WIN') {
+                return "text-[10px] font-black px-2 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-400/40 text-emerald-300";
+            }
+            return "text-[10px] font-black px-2 py-0.5 rounded-md bg-red-500/15 border border-red-400/40 text-red-300";
+        }
 
         // -----------------------------
         // 3. Settings & Theme Engine
@@ -469,6 +581,12 @@
             const isWeekend = (now.getDay() === 0 || now.getDay() === 6);
 
             cryptoData.forEach(coin => {
+                const streakEl = document.getElementById(`streak_${coin.name}`);
+                if (streakEl) {
+                    streakEl.innerText = renderStreakBadgeText(coin);
+                    streakEl.className = renderStreakBadgeStyle(coin);
+                }
+
                 if (coin.isMetal && isWeekend) setCoinToClosed(coin);
                 else if (coin.currentSignal === 'PREPARE') setCoinToPrepare(coin);
                 else generateCoinSignal(coin);
@@ -496,7 +614,9 @@
             const tvGrid = theme === 'light' ? '#e2e8f0' : (theme === 'dark' ? '#27272a' : '#162032');
             
             cryptoData.forEach(coin => {
-                document.getElementById(`tv_${coin.name}`).innerHTML = "";
+                const tvContainer = document.getElementById(`tv_${coin.name}`);
+                if (!tvContainer) return;
+                tvContainer.innerHTML = "";
                 new TradingView.widget({
                     "autosize": true, "symbol": coin.pair, "interval": "1", "timezone": "Asia/Bangkok",
                     "theme": tvTheme, "style": "1", "locale": "en", "enable_publishing": false,
@@ -512,8 +632,20 @@
         // -----------------------------
         function initCards() {
             const container = document.getElementById('signals-container');
+            const saved = loadPersistedCoinState();
+
             cryptoData.forEach(coin => {
-                coin.baseUp = 50; coin.up = 50; coin.down = 50; coin.currentSignal = 'PREPARE';
+                const prev = saved[coin.name] || {};
+                coin.baseUp = 50;
+                coin.up = 50;
+                coin.down = 50;
+                coin.currentSignal = 'PREPARE';
+                coin.latestPrice = null;
+                coin.lastSignalCycleId = prev.lastSignalCycleId || null;
+                coin.lastSignalDir = prev.lastSignalDir || null;
+                coin.entryPrice = prev.entryPrice || null;
+                coin.lastOutcome = prev.lastOutcome || null;
+                coin.nextDirection = prev.nextDirection || null;
 
                 const cardHTML = `
                     <div id="card_${coin.name}" onclick="openModal('${coin.name}')" class="card-item glass-panel cursor-pointer hover:-translate-y-1.5 bg-cardBg rounded-2xl p-4 border border-borderColor shadow-xl flex flex-col gap-3 relative overflow-hidden transition-all duration-300">
@@ -523,7 +655,10 @@
                             <div class="flex items-center gap-2.5">
                                 <img src="${coin.logo}" class="w-11 h-11 rounded-full bg-white p-1 shadow-md object-contain shrink-0 ring-1 ring-black/5">
                                 <div class="flex flex-col justify-center min-w-[70px]">
-                                    <h3 class="font-extrabold text-lg leading-none text-textMain tracking-tight">${coin.name}</h3>
+                                    <div class="flex items-center gap-1.5 flex-wrap">
+                                        <h3 class="font-extrabold text-lg leading-none text-textMain tracking-tight">${coin.name}</h3>
+                                        <span id="streak_${coin.name}" class="${renderStreakBadgeStyle(coin)}">${renderStreakBadgeText(coin)}</span>
+                                    </div>
                                     <p class="text-[13px] font-bold text-textMuted tracking-wide mt-1.5">$ <span id="price_${coin.name}">...</span></p>
                                 </div>
                             </div>
@@ -561,7 +696,7 @@
         }
 
         // -----------------------------
-        // 5. Timer Logic & Weekend Closure
+        // 5. Timer Logic, WIN/LOSE Direction Rule & Weekend Closure
         // -----------------------------
         let lastSecond = -1;
         function syncClockTimers() {
@@ -638,7 +773,7 @@
 
         function setCoinToPrepare(coin) {
             coin.currentSignal = 'PREPARE';
-            coin.baseUp = 50; 
+            coin.baseUp = 50;
 
             const card = document.getElementById(`card_${coin.name}`);
             const badge = document.getElementById(`badge_${coin.name}`);
@@ -652,6 +787,12 @@
             border.className = "absolute top-0 left-0 w-full h-1.5 bg-yellow-400 shadow-[0_0_12px_#FACC15]";
             card.className = "card-item glass-panel cursor-pointer hover:-translate-y-1.5 bg-cardBg rounded-2xl p-4 border border-yellow-400/35 flex flex-col gap-3 relative overflow-hidden transition-all duration-300 shadow-xl";
 
+            const streakEl = document.getElementById(`streak_${coin.name}`);
+            if (streakEl) {
+                streakEl.innerText = renderStreakBadgeText(coin);
+                streakEl.className = renderStreakBadgeStyle(coin);
+            }
+
             if (activeModalCoin === coin.name) {
                 syncModalUI(coin, badge.innerHTML, btnClass);
             }
@@ -659,15 +800,42 @@
 
         function generateCoinSignal(coin) {
             let cycleSeed = getCurrentCycleSeed(coin);
-            
-            let randSignal = getSeededRandom(cycleSeed + "_signal");
-            let randPercent = getSeededRandom(cycleSeed + "_percent");
 
-            coin.currentSignal = randSignal > 0.5 ? 'BUY' : 'SELL';
-            let strongPercent = Math.floor(randPercent * (95 - 75 + 1)) + 75; 
-            
+            // Evaluate previous cycle before choosing direction for this cycle
+            if (coin.lastSignalCycleId !== cycleSeed) {
+                evaluatePreviousTradeAndSetNextDirection(coin, cycleSeed, coin.latestPrice);
+
+                let chosenDirection;
+                if (coin.nextDirection === 'BUY' || coin.nextDirection === 'SELL') {
+                    // Follow WIN -> flip / LOSE -> same direction rule
+                    chosenDirection = coin.nextDirection;
+                } else {
+                    // Initial signal when starting fresh
+                    let randSignal = getSeededRandom(cycleSeed + "_signal");
+                    chosenDirection = randSignal > 0.5 ? 'BUY' : 'SELL';
+                }
+
+                coin.currentSignal = chosenDirection;
+                coin.lastSignalCycleId = cycleSeed;
+                coin.lastSignalDir = chosenDirection;
+                if (coin.latestPrice != null) {
+                    coin.entryPrice = coin.latestPrice;
+                }
+                savePersistedCoinState();
+            } else if (coin.lastSignalDir) {
+                coin.currentSignal = coin.lastSignalDir;
+            }
+
+            let randPercent = getSeededRandom(cycleSeed + "_percent");
+            let strongPercent = Math.floor(randPercent * (95 - 75 + 1)) + 75;
             coin.baseUp = coin.currentSignal === 'BUY' ? strongPercent : 100 - strongPercent;
-            
+
+            const streakEl = document.getElementById(`streak_${coin.name}`);
+            if (streakEl) {
+                streakEl.innerText = renderStreakBadgeText(coin);
+                streakEl.className = renderStreakBadgeStyle(coin);
+            }
+
             const card = document.getElementById(`card_${coin.name}`);
             const badge = document.getElementById(`badge_${coin.name}`);
             const border = document.getElementById(`border_${coin.name}`);
@@ -697,6 +865,12 @@
         function syncModalUI(coin, badgeHTML, badgeClass) {
             document.getElementById('modal_badge').innerHTML = badgeHTML;
             document.getElementById('modal_badge').className = badgeClass + " px-6 py-2.5 text-sm"; 
+
+            const modalStreakEl = document.getElementById('modal_streak_badge');
+            if (modalStreakEl) {
+                modalStreakEl.innerText = renderStreakBadgeText(coin);
+                modalStreakEl.className = renderStreakBadgeStyle(coin);
+            }
             
             const modalContainer = document.getElementById('modalContainer');
             const modalTopBorder = document.getElementById('modal_top_border');
@@ -763,7 +937,6 @@
                 }
             }
 
-            // Update Modal if Open
             if (activeModalCoin === coin.name) {
                 document.getElementById('modal_upText').innerText = upText.innerText;
                 document.getElementById('modal_downText').innerText = downText.innerText;
@@ -792,9 +965,7 @@
             
             document.getElementById('modal_logo').src = coin.logo;
             document.getElementById('modal_name').innerText = coin.name;
-            
             document.getElementById('modal_price').innerText = document.getElementById(`price_${coin.name}`).innerText;
-            
             document.getElementById('modalTvContainer').innerHTML = '<div id="tv_modal" class="w-full h-full"></div>';
             
             const tvTheme = currentTheme === 'light' ? 'light' : 'dark';
@@ -898,6 +1069,12 @@
                 }
 
                 if (rp) {
+                    coin.latestPrice = rp;
+                    if (coin.lastSignalDir && coin.entryPrice == null) {
+                        coin.entryPrice = rp;
+                        savePersistedCoinState();
+                    }
+
                     let fp;
                     if (coin.name === 'GOLD') {
                         fp = rp.toFixed(3);
